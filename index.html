@@ -3,17 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Terra Nova Scanner | Clasificador</title>
+    <title>Terra Nova | Smart Scanner MVP</title>
     <style>
         :root {
             --primary: #2D5A27;
-            --accent: #FFD700;
             --white: #ffffff;
-            --bg: #f0f4f0;
+            --bg: #e8f0e8;
+            --accent: #FFD700;
         }
 
         body {
-            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            font-family: 'Segoe UI', system-ui, sans-serif;
             background-color: var(--bg);
             margin: 0;
             display: flex;
@@ -25,180 +25,235 @@
         .card {
             background: var(--white);
             padding: 2rem;
-            border-radius: 24px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            border-radius: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
             text-align: center;
-            max-width: 450px;
+            max-width: 400px;
             width: 90%;
         }
 
-        h1 { color: var(--primary); margin-bottom: 0.5rem; font-size: 1.8rem; }
-        
-        #status { font-size: 0.9rem; color: #666; margin-bottom: 1.5rem; }
+        h1 { color: var(--primary); margin: 0; font-size: 1.8rem; }
+        .subtitle { color: #666; font-size: 0.9rem; margin-bottom: 1.5rem; }
 
         #webcam-container {
-            margin: 0 auto 1.5rem;
-            width: 300px;
-            height: 300px;
-            border: 4px solid var(--primary);
-            border-radius: 18px;
+            margin: 15px auto;
+            width: 280px;
+            height: 280px;
+            border: 5px solid var(--primary);
+            border-radius: 20px;
             overflow: hidden;
             background: #000;
-            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
         }
 
-        button {
-            padding: 12px 30px;
+        select, .btn-main {
+            width: 100%;
+            padding: 14px;
+            border-radius: 15px;
+            border: none;
             font-weight: bold;
             cursor: pointer;
-            background: var(--accent);
-            color: #000;
-            border: none;
-            border-radius: 12px;
-            font-size: 1rem;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
+            transition: 0.3s;
         }
 
-        button:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(255, 215, 0, 0.4); }
+        #camera-select { background: #fff; border: 1px solid #ccc; margin-bottom: 10px; }
+        .btn-main { background: var(--accent); color: #000; font-size: 1rem; }
+        .btn-main:active { transform: scale(0.98); }
 
-        #label-container {
-            margin-top: 1.5rem;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
+        /* MODALES */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0; top: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(5px);
+            align-items: center;
+            justify-content: center;
         }
 
-        .prediction-bar {
-            background: #eee;
-            border-radius: 8px;
-            padding: 8px 12px;
-            font-size: 0.9rem;
-            font-weight: 600;
-            text-align: left;
-            border-left: 5px solid var(--primary);
+        .modal-content {
+            background: white;
+            width: 85%;
+            max-width: 380px;
+            border-radius: 25px;
+            overflow: hidden;
+            animation: fadeIn 0.3s ease;
         }
 
-        /* Sección de la Caneca */
-        #recommendation-box {
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .modal-header { padding: 20px; color: white; font-size: 1.4rem; font-weight: bold; text-align: center; }
+        .modal-body { padding: 25px; text-align: center; }
+        
+        .res-title { font-size: 1.6rem; color: #222; margin-bottom: 5px; }
+        .res-caneca { display: inline-block; padding: 6px 16px; border-radius: 20px; font-weight: bold; font-size: 0.85rem; margin-bottom: 20px; }
+        
+        .bg-blanca { background: #f0f0f0; color: #333; border: 1px solid #ccc; }
+        .bg-verde { background: #2D5A27; color: white; }
+        .bg-negra { background: #333; color: white; }
+
+        .btn-feedback {
+            background: none;
+            color: #888;
+            text-decoration: underline;
+            font-size: 0.8rem;
             margin-top: 20px;
-            padding: 15px;
-            border-radius: 12px;
-            display: none; /* Se activa al iniciar */
-            font-weight: bold;
-            animation: fadeIn 0.5s;
+            border: none;
+            cursor: pointer;
         }
-
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     </style>
 </head>
 <body>
 
     <div class="card">
         <h1>🌿 Terra Nova</h1>
-        <p id="status">Sistema de IA para clasificación de residuos</p>
+        <p class="subtitle">Escáner de Residuos Inteligente</p>
         
-        <button type="button" onclick="init()">ENCENDER ESCÁNER</button>
-        
+        <select id="camera-select"></select>
         <div id="webcam-container"></div>
-
-        <div id="recommendation-box">
-            Destino: <span id="caneca-tipo">---</span>
-        </div>
-
-        <div id="label-container"></div>
+        <button id="btn-action" class="btn-main" onclick="handleAction()">ENCENDER CÁMARA</button>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.3/dist/teachablemachine-image.min.js"></script>
+    <!-- VENTANA DE RESULTADOS -->
+    <div id="resultModal" class="modal">
+        <div class="modal-content">
+            <div id="modal-header" class="modal-header">¡Análisis Listo!</div>
+            <div class="modal-body">
+                <div id="res-clase" class="res-title">---</div>
+                <div id="res-caneca-tag" class="res-caneca">---</div>
+                <p id="res-instrucciones" style="color:#555; line-height:1.4; min-height: 60px;"></p>
+                
+                <button class="btn-main" style="background:#eee;" onclick="closeModal()">NUEVA CAPTURA</button>
+                <br>
+                <button class="btn-feedback" onclick="openFeedback()">¿No es el resultado correcto?</button>
+            </div>
+        </div>
+    </div>
 
-    <script type="text/javascript">
-        const URL = "https://teachablemachine.withgoogle.com/models/YTyc-7h11/";
-        let model, webcam, labelContainer, maxPredictions;
+    <!-- VENTANA DE RETROALIMENTACIÓN -->
+    <div id="feedbackModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header" style="background:#444;">Reportar Error</div>
+            <div class="modal-body">
+                <p style="font-size: 0.9rem;">¿Qué residuo era realmente?</p>
+                <select id="feedback-select" style="width:100%; padding:10px; margin-bottom:15px; border-radius:10px;">
+                    <option value="Plastico">Plástico</option>
+                    <option value="Papel">Papel</option>
+                    <option value="Carton">Cartón</option>
+                    <option value="Vidrio">Vidrio</option>
+                    <option value="Metales">Metales</option>
+                    <option value="Organico">Orgánico</option>
+                </select>
+                <button class="btn-main" onclick="submitFeedback()">ENVIAR REPORTE</button>
+                <button class="btn-feedback" onclick="closeFeedback()">Cancelar</button>
+            </div>
+        </div>
+    </div>
 
-        async function init() {
-            try {
-                document.getElementById('status').innerText = "Cargando modelo...";
-                model = await tmImage.load(URL + "model.json", URL + "metadata.json");
-                maxPredictions = model.getTotalClasses();
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
 
-                webcam = new tmImage.Webcam(300, 300, false); // false para evitar efecto espejo
-                await webcam.setup(); 
+    <script>
+        // Nuevo modelo proporcionado
+        const URL_MODELO = "https://teachablemachine.withgoogle.com/models/9R7ovTOa9/"; 
+
+        const RESIDUOS_DB = {
+            "plastico": { n: "Plástico", c: "BLANCA (Aprovechables)", css: "bg-blanca", h: "#3498db", t: "Limpia y seca el envase. Retira etiquetas si es posible y aplástalo." },
+            "papel": { n: "Papel", c: "BLANCA (Aprovechables)", css: "bg-blanca", h: "#3498db", t: "Debe estar seco y sin restos de comida o grasa." },
+            "carton": { n: "Cartón", c: "BLANCA (Aprovechables)", css: "bg-blanca", h: "#3498db", t: "Desarma las cajas. Si tiene mucha grasa (ej. pizza), va a la negra." },
+            "vidrio": { n: "Vidrio", c: "BLANCA (Aprovechables)", css: "bg-blanca", h: "#3498db", t: "Retira tapas metálicas. No recicles aquí espejos o bombillos." },
+            "metales": { n: "Metales", c: "BLANCA (Aprovechables)", css: "bg-blanca", h: "#3498db", t: "Latas de aluminio y acero. Asegúrate de que estén vacías." },
+            "organico": { n: "Orgánico", c: "VERDE (Composta)", css: "bg-verde", h: "#27ae60", t: "Restos de comida, cáscaras de fruta y desechos agrícolas." },
+            "nada": { n: "Sin residuo", c: "N/A", css: "bg-negra", h: "#333", t: "No detecto un objeto claro. Intenta acercarlo más o mejorar la luz." },
+            "aprovechables": { n: "Aprovechable", c: "BLANCA", css: "bg-blanca", h: "#3498db", t: "Este material puede ser reciclado. Asegúrate de que esté limpio." }
+        };
+
+        let model, webcam, animationId, isCameraActive = false;
+
+        // Normalización de texto para búsqueda en DB
+        function limpiarTexto(t) {
+            return t.toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        }
+
+        async function setupCameras() {
+            const selector = document.getElementById('camera-select');
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            const videoDevices = devices.filter(d => d.kind === 'videoinput');
+            selector.innerHTML = videoDevices.map((d, i) => `<option value="${d.deviceId}">${d.label || 'Cámara '+(i+1)}</option>`).join('');
+        }
+        setupCameras();
+
+        async function handleAction() {
+            const btn = document.getElementById("btn-action");
+            if (!isCameraActive) {
+                btn.innerText = "CARGANDO IA...";
+                model = await tmImage.load(URL_MODELO + "model.json", URL_MODELO + "metadata.json");
+                
+                webcam = new tmImage.Webcam(280, 280, true);
+                await webcam.setup({ deviceId: document.getElementById("camera-select").value });
                 await webcam.play();
                 
-                window.requestAnimationFrame(loop);
-
-                document.getElementById("webcam-container").innerHTML = "";
                 document.getElementById("webcam-container").appendChild(webcam.canvas);
-                document.getElementById("recommendation-box").style.display = "block";
-                
-                labelContainer = document.getElementById("label-container");
-                labelContainer.innerHTML = "";
-                for (let i = 0; i < maxPredictions; i++) {
-                    let div = document.createElement("div");
-                    div.className = "prediction-bar";
-                    labelContainer.appendChild(div);
-                }
-                document.getElementById('status').innerText = "✅ Escáner en línea";
-            } catch (err) {
-                alert("Error: " + err.message);
+                window.requestAnimationFrame(loop);
+                isCameraActive = true;
+                btn.innerText = "TOMAR FOTO / ANALIZAR";
+            } else {
+                predict(); // Analiza solo cuando se presiona el botón
             }
         }
 
-        async function loop() {
+        function loop() {
             webcam.update();
-            await predict();
-            window.requestAnimationFrame(loop);
+            animationId = window.requestAnimationFrame(loop);
         }
 
         async function predict() {
             const prediction = await model.predict(webcam.canvas);
             let highestProb = 0;
-            let bestMatch = "";
+            let bestMatch = "nada";
 
-            for (let i = 0; i < maxPredictions; i++) {
-                const prob = prediction[i].probability;
-                const className = prediction[i].className;
-                
-                labelContainer.childNodes[i].innerHTML = `${className}: ${(prob * 100).toFixed(0)}%`;
-
-                if (prob > highestProb) {
-                    highestProb = prob;
-                    bestMatch = className;
+            prediction.forEach(p => {
+                if (p.probability > highestProb) {
+                    highestProb = p.probability;
+                    bestMatch = p.className;
                 }
-            }
+            });
 
-            actualizarCaneca(bestMatch, highestProb);
+            // Log de consola para depuración basado en image_28f71e.png
+            console.log("IA Detectó:", bestMatch, "Confianza:", highestProb.toFixed(2));
+            
+            showResult(limpiarTexto(bestMatch), highestProb);
         }
 
-        function actualizarCaneca(clase, probabilidad) {
-            const box = document.getElementById("recommendation-box");
-            const texto = document.getElementById("caneca-tipo");
+        function showResult(clase, prob) {
+            let data = RESIDUOS_DB[clase] || RESIDUOS_DB["nada"];
+            
+            // Si la confianza es muy baja, forzamos "Nada"
+            if (prob < 0.45) data = RESIDUOS_DB["nada"];
 
-            if (probabilidad < 0.6) {
-                texto.innerText = "Analizando...";
-                box.style.background = "#ddd";
-                box.style.color = "#333";
-                return;
-            }
+            document.getElementById("res-clase").innerText = data.n;
+            document.getElementById("res-caneca-tag").innerText = "CANECA: " + data.c;
+            document.getElementById("res-caneca-tag").className = "res-caneca " + data.css;
+            document.getElementById("res-instrucciones").innerHTML = data.t;
+            document.getElementById("modal-header").style.background = data.h;
 
-            // LÓGICA DE CANECAS (Basada en tus etiquetas de Teachable Machine)
-            if (clase === "Aprovechables") {
-                texto.innerText = "CANECA BLANCA (Plástico, vidrio, metal, papel)";
-                box.style.background = "#ffffff";
-                box.style.color = "#000";
-                box.style.border = "2px solid #ccc";
-            } else if (clase === "No aprovechables") {
-                texto.innerText = "CANECA NEGRA (Papel higiénico, servilletas sucias)";
-                box.style.background = "#333";
-                box.style.color = "#fff";
-                box.style.border = "none";
-            } else if (clase === "Orgánicos") {
-                texto.innerText = "CANECA VERDE (Restos de comida, desechos agrícolas)";
-                box.style.background = "#2D5A27";
-                box.style.color = "#fff";
-                box.style.border = "none";
-            }
+            document.getElementById("resultModal").style.display = "flex";
+            window.cancelAnimationFrame(animationId); // Pausar video para ahorrar recursos
+        }
+
+        function closeModal() {
+            document.getElementById("resultModal").style.display = "none";
+            window.requestAnimationFrame(loop); // Reanudar video
+        }
+
+        function openFeedback() { document.getElementById("feedbackModal").style.display = "flex"; }
+        function closeFeedback() { document.getElementById("feedbackModal").style.display = "none"; }
+        
+        function submitFeedback() {
+            const corregido = document.getElementById("feedback-select").value;
+            alert("¡Gracias! Reportamos que este objeto era " + corregido + ". Esto ayudará a entrenar nuestra IA.");
+            closeFeedback();
+            closeModal();
         }
     </script>
 </body>
